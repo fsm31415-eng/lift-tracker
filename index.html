@@ -133,7 +133,7 @@
     <div class="page" id="page-volume">
       <div class="vol-toggle">
         <div class="vol-toggle-btn active" id="voltog-weekly" onclick="switchVolTab('weekly')">Weekly breakdown</div>
-        <div class="vol-toggle-btn" id="voltog-trend" onclick="switchVolTab('trend')">Muscle trend</div>
+        <div class="vol-toggle-btn" id="voltog-trend" onclick="switchVolTab('trend')">Set log</div>
       </div>
       <!-- Weekly breakdown -->
       <div id="vol-weekly">
@@ -144,14 +144,18 @@
         </div>
         <div class="chart-wrap"><canvas id="weeklyVolChart"></canvas></div>
         <div class="muscle-legend" id="weekly-legend"></div>
+        <div id="weekly-summary" style="margin-top:14px;overflow-x:auto;display:none">
+          <div class="section-label" style="margin-top:0">Weekly totals</div>
+          <table id="weekly-summary-table" style="width:100%;border-collapse:collapse;font-size:12px"></table>
+        </div>
         <div id="weekly-empty" class="empty" style="display:none"><div class="empty-icon">🏋️</div>No data for this week.</div>
       </div>
-      <!-- Muscle trend -->
+      <!-- Set log -->
       <div id="vol-trend" style="display:none">
-        <label>Muscle group</label>
-        <select id="trend-muscle" onchange="renderTrendChart()" style="margin-bottom:14px"><option value="">Select muscle…</option></select>
-        <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
-        <div id="trend-empty" class="empty" style="display:none"><div class="empty-icon">📊</div>No data for this muscle yet.</div>
+        <div id="setlog-empty" class="empty" style="display:none"><div class="empty-icon">📋</div>No volume data yet. Assign muscle percentages to your lifts first.</div>
+        <div id="setlog-wrap" style="overflow-x:auto">
+          <table id="setlog-table" style="width:100%;border-collapse:collapse;font-size:12px"></table>
+        </div>
       </div>
     </div>
 
@@ -437,10 +441,9 @@ function switchVolTab(tab) {
   document.getElementById('voltog-weekly').classList.toggle('active',tab==='weekly');
   document.getElementById('voltog-trend').classList.toggle('active',tab==='trend');
   if(tab==='weekly') renderWeeklyVol();
-  if(tab==='trend') {populateTrendMuscles();renderTrendChart();}
+  if(tab==='trend') renderSetLog();
 }
 
-// Get Mon of week offset from current week
 function getWeekStart(offset) {
   const now=new Date();
   const day=now.getDay();
@@ -450,7 +453,13 @@ function getWeekStart(offset) {
 }
 function dateStr(d){return d.toISOString().slice(0,10);}
 
-// Compute fractional sets per muscle for a list of entries
+function getMondayOfDate(dateString) {
+  const dt=new Date(dateString+'T12:00:00');
+  const day=dt.getDay();const diff=dt.getDate()-day+(day===0?-6:1);
+  const monday=new Date(dt);monday.setDate(diff);
+  return dateStr(monday);
+}
+
 function computeMuscleVolume(entries) {
   const vol={};
   MUSCLES.forEach(m=>{vol[m]=0;});
@@ -458,16 +467,14 @@ function computeMuscleVolume(entries) {
     const lift=db.lifts.find(l=>l.id===e.exId);
     if(!lift||!lift.muscles||!lift.muscles.length) return;
     const numSets=e.sets.length;
-    lift.muscles.forEach(m=>{
-      vol[m.name]=(vol[m.name]||0)+(numSets*(m.pct/100));
-    });
+    lift.muscles.forEach(m=>{vol[m.name]=(vol[m.name]||0)+(numSets*(m.pct/100));});
   });
   return vol;
 }
 
 function renderVolumePage(){
   if(volTab==='weekly') renderWeeklyVol();
-  else {populateTrendMuscles();renderTrendChart();}
+  else renderSetLog();
 }
 
 function shiftWeek(dir){currentWeekOffset+=dir;renderWeeklyVol();}
@@ -478,7 +485,6 @@ function renderWeeklyVol(){
   const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`;
   document.getElementById('week-nav-label').textContent=`${fmt(weekStart)} – ${fmt(weekEnd)}`;
 
-  // Collect days in this week that have entries
   const days=[];
   for(let i=0;i<7;i++){
     const d=new Date(weekStart);d.setDate(d.getDate()+i);
@@ -489,10 +495,14 @@ function renderWeeklyVol(){
 
   const empty=document.getElementById('weekly-empty');
   const chartWrap=document.querySelector('#vol-weekly .chart-wrap');
-  if(!days.length){empty.style.display='block';chartWrap.style.display='none';document.getElementById('weekly-legend').innerHTML='';return;}
+  const summaryWrap=document.getElementById('weekly-summary');
+  if(!days.length){
+    empty.style.display='block';chartWrap.style.display='none';
+    summaryWrap.style.display='none';
+    document.getElementById('weekly-legend').innerHTML='';return;
+  }
   empty.style.display='none';chartWrap.style.display='block';
 
-  // Which muscles appear this week?
   const activeMuscles=new Set();
   days.forEach(d=>{
     const vol=computeMuscleVolume(d.entries);
@@ -504,62 +514,69 @@ function renderWeeklyVol(){
   const datasets=muscleList.map(m=>({
     label:m,
     data:days.map(d=>{const vol=computeMuscleVolume(d.entries);return r1(vol[m]||0);}),
-    backgroundColor:MUSCLE_COLORS[m]+'cc',
-    borderColor:MUSCLE_COLORS[m],
-    borderWidth:1,borderRadius:4,
+    backgroundColor:MUSCLE_COLORS[m]+'cc',borderColor:MUSCLE_COLORS[m],borderWidth:1,borderRadius:4,
   }));
 
   if(weeklyVolChart){weeklyVolChart.destroy();weeklyVolChart=null;}
   weeklyVolChart=new Chart(document.getElementById('weeklyVolChart'),{
-    type:'bar',
-    data:{labels,datasets},
+    type:'bar',data:{labels,datasets},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{stacked:true,ticks:{color:'#888',font:{size:11}},grid:{color:'rgba(255,255,255,0.05)'},border:{color:'rgba(255,255,255,0.08)'}},y:{stacked:true,ticks:{color:'#888',font:{size:11}},grid:{color:'rgba(255,255,255,0.05)'},border:{color:'rgba(255,255,255,0.08)'},title:{display:true,text:'Sets',color:'#666',font:{size:10}}}}}
   });
 
-  // Legend
-  const legend=document.getElementById('weekly-legend');
-  legend.innerHTML=muscleList.map(m=>`<div class="muscle-legend-item"><div class="muscle-legend-dot" style="background:${MUSCLE_COLORS[m]}"></div>${m}</div>`).join('');
+  document.getElementById('weekly-legend').innerHTML=muscleList.map(m=>`<div class="muscle-legend-item"><div class="muscle-legend-dot" style="background:${MUSCLE_COLORS[m]}"></div>${m}</div>`).join('');
+
+  // Weekly summary table
+  if(muscleList.length){
+    summaryWrap.style.display='block';
+    const weekVol={};MUSCLES.forEach(m=>{weekVol[m]=0;});
+    days.forEach(d=>{const v=computeMuscleVolume(d.entries);MUSCLES.forEach(m=>{weekVol[m]+=v[m]||0;});});
+    const tbl=document.getElementById('weekly-summary-table');
+    tbl.innerHTML='<tr>'+muscleList.map(m=>`<th style="padding:6px 8px;text-align:center;font-size:10px;font-weight:600;color:${MUSCLE_COLORS[m]};border-bottom:0.5px solid rgba(255,255,255,0.08)">${m}</th>`).join('')+'</tr>'+
+      '<tr>'+muscleList.map(m=>`<td style="padding:6px 8px;text-align:center;font-size:13px;font-weight:600;color:var(--text)">${r1(weekVol[m])}</td>`).join('')+'</tr>';
+  } else { summaryWrap.style.display='none'; }
 }
 
-function populateTrendMuscles(){
-  const sel=document.getElementById('trend-muscle');const cur=sel.value;
-  sel.innerHTML='<option value="">Select muscle…</option>';
-  MUSCLES.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;sel.appendChild(o);});
-  if(cur) sel.value=cur;
-}
+function renderSetLog(){
+  const empty=document.getElementById('setlog-empty');
+  const wrap=document.getElementById('setlog-wrap');
+  const tbl=document.getElementById('setlog-table');
 
-function renderTrendChart(){
-  const muscle=document.getElementById('trend-muscle').value;
-  const empty=document.getElementById('trend-empty');
-  const wrap=document.querySelector('#vol-trend .chart-wrap');
-  if(!muscle){empty.style.display='none';wrap.style.display='none';if(trendChart){trendChart.destroy();trendChart=null;}return;}
-
-  // Group entries by week
+  // Build weekMap: week -> muscle -> total fractional sets
   const weekMap={};
   db.entries.forEach(e=>{
     const lift=db.lifts.find(l=>l.id===e.exId);
     if(!lift||!lift.muscles||!lift.muscles.length) return;
-    const muscleEntry=lift.muscles.find(m=>m.name===muscle);
-    if(!muscleEntry) return;
-    const dt=new Date(e.date+'T12:00:00');
-    const day=dt.getDay();const diff=dt.getDate()-day+(day===0?-6:1);
-    const monday=new Date(dt);monday.setDate(diff);
-    const wk=dateStr(monday);
-    if(!weekMap[wk]) weekMap[wk]=0;
-    weekMap[wk]=r1(weekMap[wk]+(e.sets.length*(muscleEntry.pct/100)));
+    const wk=getMondayOfDate(e.date);
+    if(!weekMap[wk]) weekMap[wk]={};
+    lift.muscles.forEach(m=>{
+      weekMap[wk][m.name]=(weekMap[wk][m.name]||0)+(e.sets.length*(m.pct/100));
+    });
   });
 
-  const weeks=Object.keys(weekMap).sort();
+  const weeks=Object.keys(weekMap).sort().reverse();
   if(!weeks.length){empty.style.display='block';wrap.style.display='none';return;}
   empty.style.display='none';wrap.style.display='block';
 
-  const color=MUSCLE_COLORS[muscle]||'#4a9eff';
-  if(trendChart){trendChart.destroy();trendChart=null;}
-  trendChart=new Chart(document.getElementById('trendChart'),{
-    type:'line',
-    data:{labels:weeks.map(w=>w.slice(5)),datasets:[{label:muscle+' sets/week',data:weeks.map(w=>weekMap[w]),borderColor:color,backgroundColor:color+'15',pointBackgroundColor:color,tension:0.3,fill:true,borderWidth:2,pointRadius:4}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#888',font:{size:10},maxRotation:45},grid:{color:'rgba(255,255,255,0.05)'},border:{color:'rgba(255,255,255,0.08)'}},y:{ticks:{color:'#888',font:{size:10}},grid:{color:'rgba(255,255,255,0.05)'},border:{color:'rgba(255,255,255,0.08)'},beginAtZero:true,title:{display:true,text:'Sets',color:'#666',font:{size:10}}}}}
-  });
+  // Which muscles appear across all weeks?
+  const allMuscles=new Set();
+  weeks.forEach(wk=>{Object.keys(weekMap[wk]).forEach(m=>allMuscles.add(m));});
+  const muscleList=MUSCLES.filter(m=>allMuscles.has(m));
+
+  const headerRow='<tr><th style="padding:6px 8px;text-align:left;font-size:10px;font-weight:600;color:var(--muted);border-bottom:0.5px solid rgba(255,255,255,0.08);white-space:nowrap">Week of</th>'+
+    muscleList.map(m=>`<th style="padding:6px 8px;text-align:center;font-size:10px;font-weight:600;color:${MUSCLE_COLORS[m]};border-bottom:0.5px solid rgba(255,255,255,0.08);white-space:nowrap">${m}</th>`).join('')+'</tr>';
+
+  const rows=weeks.map(wk=>{
+    const d=new Date(wk+'T12:00:00');
+    const label=`${d.getMonth()+1}/${d.getDate()}`;
+    return '<tr>'+
+      `<td style="padding:6px 8px;font-size:12px;color:var(--muted);white-space:nowrap;border-top:0.5px solid rgba(255,255,255,0.05)">${label}</td>`+
+      muscleList.map(m=>{
+        const val=weekMap[wk][m]||0;
+        return `<td style="padding:6px 8px;text-align:center;font-size:12px;color:${val>0?'var(--text)':'var(--muted)'};border-top:0.5px solid rgba(255,255,255,0.05)">${val>0?r1(val):'—'}</td>`;
+      }).join('')+'</tr>';
+  }).join('');
+
+  tbl.innerHTML=headerRow+rows;
 }
 
 /* ---- MY LIFTS ---- */
@@ -657,4 +674,3 @@ renderLiftsPage();
 </script>
 </body>
 </html>
-
