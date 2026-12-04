@@ -73,7 +73,6 @@
   .row2 > * { min-width: 0; }
   .add-set-btn { display: flex; align-items: center; gap: 7px; background: none; border: 0.5px dashed var(--border2); border-radius: var(--r-sm); width: 100%; padding: 10px; color: var(--muted); font-size: 13px; cursor: pointer; margin-bottom: 14px; justify-content: center; }
   .add-set-btn:active { opacity: .7; }
-  /* Muscle % editor */
   .muscle-row { display: grid; grid-template-columns: 1fr 80px 32px; gap: 6px; align-items: center; margin-bottom: 6px; }
   .muscle-row select, .muscle-row input { margin-bottom: 0; padding: 8px 10px; font-size: 13px; }
   .pct-total { font-size: 12px; font-weight: 600; margin-bottom: 10px; }
@@ -87,25 +86,32 @@
   .week-nav-label { flex: 1; text-align: center; font-size: 12px; font-weight: 600; color: var(--text); }
   .week-nav-btn { background: var(--surface2); border: 0.5px solid var(--border2); border-radius: var(--r-sm); width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
   .week-nav-btn svg { width: 16px; height: 16px; stroke: var(--muted); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .muscle-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .muscle-legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
-  .muscle-legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
   /* Day filter row on log page */
   .day-filter-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .day-filter-btn { background: var(--surface2); border: 0.5px solid var(--border2); border-radius: 20px; padding: 6px 13px; font-size: 12px; font-weight: 500; color: var(--muted); cursor: pointer; white-space: nowrap; transition: all .15s; }
   .day-filter-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
   /* Week at a glance cards */
-  .wag-day-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--r); padding: 12px 14px; margin-bottom: 10px; }
-  .wag-day-card.rest { opacity: 0.38; }
-  .wag-day-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  .wag-day-name { font-size: 14px; font-weight: 600; }
-  .wag-day-date { font-size: 11px; color: var(--muted); }
-  .wag-day-type { font-size: 11px; font-weight: 600; color: var(--accent); margin-bottom: 8px; }
-  .wag-muscles { display: flex; flex-wrap: wrap; gap: 5px; }
+  .wag-day-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--r); padding: 14px 16px; margin-bottom: 10px; }
+  .wag-day-card.rest-past { opacity: 0.42; }
+  .wag-day-card.future-blank { opacity: 0.28; }
+  .wag-day-header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .wag-day-name { font-size: 15px; font-weight: 700; color: var(--text); }
+  .wag-day-type-label { font-size: 14px; font-weight: 600; color: var(--accent); }
+  .wag-muscles { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
   .wag-muscle-chip { font-size: 10px; padding: 2px 7px; border-radius: 10px; }
+  /* Weekly goals */
+  .goal-row { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--r); padding: 12px 14px; margin-bottom: 10px; }
+  .goal-row-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .goal-muscle-name { font-size: 13px; font-weight: 600; }
+  .goal-count { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .goal-count.met { color: var(--success); font-weight: 600; }
+  .goal-bar-track { background: var(--surface2); border-radius: 6px; height: 10px; overflow: hidden; }
+  .goal-bar-fill { height: 100%; border-radius: 6px; transition: width 0.3s ease; }
   /* Day type manager */
   .day-type-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
-  .day-type-name { flex: 1; font-size: 13px; font-weight: 500; }
+  /* Goal editor in lifts tab */
+  .goal-edit-row { display: grid; grid-template-columns: 1fr 90px 38px; gap: 8px; align-items: center; margin-bottom: 7px; }
+  .goal-edit-row select, .goal-edit-row input { margin-bottom: 0; padding: 9px 10px; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -151,10 +157,12 @@
     <!-- VOLUME -->
     <div class="page" id="page-volume">
       <div class="vol-toggle">
-        <div class="vol-toggle-btn active" id="voltog-weekly" onclick="switchVolTab('weekly')">Week at a glance</div>
-        <div class="vol-toggle-btn" id="voltog-trend" onclick="switchVolTab('trend')">Set log</div>
+        <div class="vol-toggle-btn active" id="voltog-weekly" onclick="switchVolTab('weekly')">Week at a Glance</div>
+        <div class="vol-toggle-btn" id="voltog-goals" onclick="switchVolTab('goals')">Weekly Goals</div>
+        <div class="vol-toggle-btn" id="voltog-trend" onclick="switchVolTab('trend')">Set Log</div>
       </div>
-      <!-- Week at a glance -->
+
+      <!-- Week at a Glance -->
       <div id="vol-weekly">
         <div class="week-nav">
           <button class="week-nav-btn" onclick="shiftWeek(-1)"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
@@ -163,7 +171,19 @@
         </div>
         <div id="wag-container"></div>
       </div>
-      <!-- Set log -->
+
+      <!-- Weekly Goals -->
+      <div id="vol-goals" style="display:none">
+        <div class="week-nav">
+          <button class="week-nav-btn" onclick="shiftGoalWeek(-1)"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <div class="week-nav-label" id="goal-week-nav-label">—</div>
+          <button class="week-nav-btn" onclick="shiftGoalWeek(1)"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+        <div id="goals-container"></div>
+        <div id="goals-empty" class="empty" style="display:none"><div class="empty-icon">🎯</div>No weekly goals set yet. Add goals in the Lifts tab.</div>
+      </div>
+
+      <!-- Set Log -->
       <div id="vol-trend" style="display:none">
         <div id="setlog-empty" class="empty" style="display:none"><div class="empty-icon">📋</div>No volume data yet. Assign muscle percentages to your lifts first.</div>
         <div id="setlog-wrap" style="overflow-x:auto">
@@ -188,11 +208,20 @@
       <button class="btn btn-primary" onclick="addLift()" style="margin-bottom:22px">Add lift</button>
 
       <div class="section-label">Day types</div>
-      <div id="day-types-list" style="margin-bottom:14px"></div>
+      <div id="day-types-list" style="margin-bottom:10px"></div>
       <div style="display:flex;gap:8px;margin-bottom:22px">
         <input type="text" id="new-day-type-input" placeholder="New day type…" style="margin-bottom:0;flex:1">
         <button class="btn btn-secondary" onclick="addDayType()" style="white-space:nowrap;flex-shrink:0">Add</button>
       </div>
+
+      <div class="section-label">Weekly goals</div>
+      <div id="goals-editor-list" style="margin-bottom:10px"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+        <select id="new-goal-muscle" style="margin-bottom:0;flex:1"></select>
+        <input type="number" id="new-goal-sets" min="1" max="50" step="1" placeholder="Sets" style="margin-bottom:0;width:80px">
+        <button class="btn btn-secondary" onclick="addGoal()" style="white-space:nowrap;flex-shrink:0">Add</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:22px">Sets per week target for each muscle group</div>
 
       <div class="section-label">Your lifts</div>
       <div id="lifts-list"></div>
@@ -239,7 +268,7 @@
   </div>
 </div>
 
-<!-- Edit lift modal (muscles + day tags) -->
+<!-- Edit lift modal -->
 <div class="modal-bg" id="modal-lift-edit" style="display:none" onclick="handleLiftModalBgClick(event)">
   <div class="modal">
     <div class="modal-handle"></div>
@@ -271,40 +300,35 @@ const DAY_COLOR_PALETTE = [
   {bg:'rgba(255,126,179,0.15)',text:'#ff7eb3',border:'rgba(255,126,179,0.3)'},
   {bg:'rgba(74,207,138,0.15)',text:'#4acf8a',border:'rgba(74,207,138,0.3)'},
 ];
-
 const MUSCLES = ['Chest','Triceps','Shoulders','Rear Delts','Back','Biceps','Quads','Hamstrings','Glutes','Calves','Adductors','Abductors','Abs'];
 const MUSCLE_COLORS = {
   'Chest':'#4a9eff','Triceps':'#2ec48a','Shoulders':'#ff8c5a','Rear Delts':'#ffcc4a',
   'Back':'#9d8fff','Biceps':'#ff7eb3','Quads':'#4acf8a','Hamstrings':'#f97316',
   'Glutes':'#e879f9','Calves':'#22d3ee','Adductors':'#a3e635','Abductors':'#fb923c','Abs':'#94a3b8',
 };
+const DAY_FULL = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 
 let db = loadDB();
 let editId = null;
 let editLiftId = null;
 let chartInstance = null;
-let weeklyVolChart = null;
 let histDayFilter = '';
 let volTab = 'weekly';
 let currentWeekOffset = 0;
-let logDayFilter = ''; // currently selected day type on log page
+let goalWeekOffset = 0;
+let logDayFilter = '';
 
-// --- Migration: convert old day tag strings to new simplified ones ---
 function migrateDB(data) {
   const MAP = {
     'Push – chest':'Push','Push – tris':'Push','Push - chest':'Push','Push - tris':'Push',
     'Pull – back':'Pull','Pull – bis':'Pull','Pull - back':'Pull','Pull - bis':'Pull',
     'Legs':'Legs',
   };
-  if (!data.dayTypes) {
-    data.dayTypes = [...DEFAULT_DAY_TYPES];
-  }
+  if (!data.dayTypes) data.dayTypes = [...DEFAULT_DAY_TYPES];
+  if (!data.weeklyGoals) data.weeklyGoals = {}; // {muscleName: setsTarget}
   data.lifts.forEach(l => {
-    if (l.days) {
-      l.days = [...new Set(l.days.map(d => MAP[d] || d))];
-    } else {
-      l.days = [];
-    }
+    if (l.days) l.days = [...new Set(l.days.map(d => MAP[d] || d))];
+    else l.days = [];
   });
   return data;
 }
@@ -312,13 +336,11 @@ function migrateDB(data) {
 function loadDB() {
   try {
     const s = localStorage.getItem('lifttracker_v2');
-    if (s) {
-      const data = JSON.parse(s);
-      return migrateDB(data);
-    }
+    if (s) return migrateDB(JSON.parse(s));
   } catch(e) {}
   return {
     dayTypes: [...DEFAULT_DAY_TYPES],
+    weeklyGoals: {},
     lifts: [
       {id:'l1',name:'Barbell squat',days:['Legs'],muscles:[]},
       {id:'l2',name:'Bench press',days:['Push'],muscles:[]},
@@ -337,6 +359,8 @@ function getDayColor(dayType) {
   const idx = db.dayTypes.indexOf(dayType);
   return DAY_COLOR_PALETTE[idx % DAY_COLOR_PALETTE.length] || DAY_COLOR_PALETTE[0];
 }
+
+function todayStr() { return new Date().toISOString().slice(0,10); }
 
 function showPage(id) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -371,7 +395,8 @@ function renderLogDayFilter() {
   db.dayTypes.forEach(d => {
     const col = getDayColor(d);
     const isActive = logDayFilter === d;
-    c.innerHTML += `<button class="day-filter-btn" style="${isActive ? `background:${col.bg};border-color:${col.border};color:${col.text}` : ''}" onclick="setLogDayFilter('${d}')">${d}</button>`;
+    const style = isActive ? `background:${col.bg};border-color:${col.border};color:${col.text}` : '';
+    c.innerHTML += `<button class="day-filter-btn" style="${style}" onclick="setLogDayFilter('${d}')">${d}</button>`;
   });
 }
 
@@ -382,18 +407,9 @@ function setLogDayFilter(day) {
 }
 
 function getSmartSortedLifts(dayFilter) {
-  // Get lifts matching the day filter
-  let lifts = dayFilter
-    ? db.lifts.filter(l => l.days && l.days.includes(dayFilter))
-    : db.lifts;
-
+  let lifts = dayFilter ? db.lifts.filter(l => l.days && l.days.includes(dayFilter)) : db.lifts;
   if (!dayFilter) return lifts;
-
-  // Find the last session that used this day type (by lift tags)
-  // A "session" = a date where at least one lift tagged with this day was logged
   const dayLiftIds = new Set(lifts.map(l => l.id));
-
-  // Find the most recent date where entries include a lift from this day type
   const dateUsage = {};
   db.entries.forEach(e => {
     if (dayLiftIds.has(e.exId)) {
@@ -401,34 +417,20 @@ function getSmartSortedLifts(dayFilter) {
       dateUsage[e.date].push(e.exId);
     }
   });
-
   const sortedDates = Object.keys(dateUsage).sort().reverse();
-  // Find most recent session date that had lifts from this day type
   let lastSessionOrder = null;
   for (const date of sortedDates) {
-    const liftIdsOnDate = dateUsage[date];
-    if (liftIdsOnDate.length > 0) {
-      lastSessionOrder = liftIdsOnDate;
-      break;
-    }
+    if (dateUsage[date].length > 0) { lastSessionOrder = dateUsage[date]; break; }
   }
-
   if (!lastSessionOrder) return lifts;
-
-  // Sort: lifts that appeared in last session first (in order), then rest by frequency
   const orderMap = {};
   lastSessionOrder.forEach((id, i) => { orderMap[id] = i; });
-
-  // Count frequency per lift
   const freqMap = {};
   db.entries.forEach(e => { if (dayLiftIds.has(e.exId)) freqMap[e.exId] = (freqMap[e.exId]||0)+1; });
-
   return lifts.slice().sort((a, b) => {
-    const aInLast = orderMap[a.id] !== undefined;
-    const bInLast = orderMap[b.id] !== undefined;
-    if (aInLast && bInLast) return orderMap[a.id] - orderMap[b.id];
-    if (aInLast) return -1;
-    if (bInLast) return 1;
+    const aIn = orderMap[a.id] !== undefined, bIn = orderMap[b.id] !== undefined;
+    if (aIn && bIn) return orderMap[a.id] - orderMap[b.id];
+    if (aIn) return -1; if (bIn) return 1;
     return (freqMap[b.id]||0) - (freqMap[a.id]||0);
   });
 }
@@ -438,12 +440,8 @@ function refreshLogSelects() {
   const cur = sel.value;
   sel.innerHTML = '<option value="">Select…</option>';
   const lifts = getSmartSortedLifts(logDayFilter);
-  lifts.forEach(l => {
-    const o = document.createElement('option');
-    o.value = l.id; o.textContent = l.name;
-    sel.appendChild(o);
-  });
-  if (cur && lifts.find(l => l.id === cur)) sel.value = cur;
+  lifts.forEach(l => { const o=document.createElement('option'); o.value=l.id; o.textContent=l.name; sel.appendChild(o); });
+  if (cur && lifts.find(l => l.id===cur)) sel.value = cur;
   onExerciseChange();
 }
 
@@ -497,9 +495,7 @@ function saveEntry() {
 function renderHistDayFilters() {
   const c=document.getElementById('hist-day-filters');
   c.innerHTML=`<button class="filter-pill${histDayFilter===''?' active':''}" onclick="setHistDay('')">All</button>`;
-  db.dayTypes.forEach(d => {
-    c.innerHTML+=`<button class="filter-pill${histDayFilter===d?' active':''}" onclick="setHistDay('${d}')">${d}</button>`;
-  });
+  db.dayTypes.forEach(d => { c.innerHTML+=`<button class="filter-pill${histDayFilter===d?' active':''}" onclick="setHistDay('${d}')">${d}</button>`; });
 }
 function setHistDay(d){histDayFilter=d;renderHistory();}
 function renderHistory() {
@@ -511,7 +507,7 @@ function renderHistory() {
   renderHistDayFilters();
   let entries=[...db.entries];
   if(exFilter) entries=entries.filter(e=>e.exId===exFilter);
-  if(histDayFilter){const dayLifts=new Set(db.lifts.filter(l=>l.days&&l.days.includes(histDayFilter)).map(l=>l.id));entries=entries.filter(e=>dayLifts.has(e.exId));}
+  if(histDayFilter){const dl=new Set(db.lifts.filter(l=>l.days&&l.days.includes(histDayFilter)).map(l=>l.id));entries=entries.filter(e=>dl.has(e.exId));}
   const list=document.getElementById('history-list');
   if(!entries.length){list.innerHTML='<div class="empty"><div class="empty-icon">🏋️</div>No entries yet.</div>';return;}
   list.innerHTML='';
@@ -569,10 +565,13 @@ function renderChart(){
 function switchVolTab(tab) {
   volTab=tab;
   document.getElementById('vol-weekly').style.display=tab==='weekly'?'block':'none';
+  document.getElementById('vol-goals').style.display=tab==='goals'?'block':'none';
   document.getElementById('vol-trend').style.display=tab==='trend'?'block':'none';
   document.getElementById('voltog-weekly').classList.toggle('active',tab==='weekly');
+  document.getElementById('voltog-goals').classList.toggle('active',tab==='goals');
   document.getElementById('voltog-trend').classList.toggle('active',tab==='trend');
   if(tab==='weekly') renderWeekAtAGlance();
+  if(tab==='goals') renderWeeklyGoals();
   if(tab==='trend') renderSetLog();
 }
 
@@ -598,179 +597,246 @@ function computeMuscleVolume(entries) {
   entries.forEach(e=>{
     const lift=db.lifts.find(l=>l.id===e.exId);
     if(!lift||!lift.muscles||!lift.muscles.length) return;
-    const numSets=e.sets.length;
-    lift.muscles.forEach(m=>{vol[m.name]=(vol[m.name]||0)+(numSets*(m.pct/100));});
+    lift.muscles.forEach(m=>{vol[m.name]=(vol[m.name]||0)+(e.sets.length*(m.pct/100));});
   });
   return vol;
 }
 
 function renderVolumePage(){
   if(volTab==='weekly') renderWeekAtAGlance();
+  else if(volTab==='goals') renderWeeklyGoals();
   else renderSetLog();
 }
 
 function shiftWeek(dir){currentWeekOffset+=dir;renderWeekAtAGlance();}
+function shiftGoalWeek(dir){goalWeekOffset+=dir;renderWeeklyGoals();}
 
-// Determine day type label from entries logged on a date
 function getDayTypeLabel(entries) {
-  const tagSet = new Set();
-  entries.forEach(e => {
-    const lift = db.lifts.find(l => l.id === e.exId);
-    if (lift && lift.days) lift.days.forEach(d => tagSet.add(d));
-  });
-  if (!tagSet.size) return '';
-  // Sort by db.dayTypes order
-  return db.dayTypes.filter(d => tagSet.has(d)).join(' / ');
+  const tagSet=new Set();
+  entries.forEach(e=>{const lift=db.lifts.find(l=>l.id===e.exId);if(lift&&lift.days)lift.days.forEach(d=>tagSet.add(d));});
+  if(!tagSet.size) return '';
+  return db.dayTypes.filter(d=>tagSet.has(d)).join(' / ');
 }
 
 function renderWeekAtAGlance() {
-  const weekStart = getWeekStart(currentWeekOffset);
-  const weekEnd = new Date(weekStart); weekEnd.setDate(weekEnd.getDate()+6);
-  const fmt = d => `${d.getMonth()+1}/${d.getDate()}`;
-  document.getElementById('week-nav-label').textContent = `${fmt(weekStart)} – ${fmt(weekEnd)}`;
+  const weekStart=getWeekStart(currentWeekOffset);
+  const weekEnd=new Date(weekStart);weekEnd.setDate(weekEnd.getDate()+6);
+  const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`;
+  document.getElementById('week-nav-label').textContent=`${fmt(weekStart)} – ${fmt(weekEnd)}`;
+  const today=todayStr();
+  const container=document.getElementById('wag-container');
+  container.innerHTML='';
 
-  const DAY_NAMES = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-  const container = document.getElementById('wag-container');
-  container.innerHTML = '';
+  for(let i=0;i<7;i++){
+    const d=new Date(weekStart);d.setDate(d.getDate()+i);
+    const ds=dateStr(d);
+    const isPast=ds<today, isToday=ds===today, isFuture=ds>today;
+    const dayEntries=db.entries.filter(e=>e.date===ds);
+    const hasData=dayEntries.length>0;
 
-  let anyTraining = false;
+    const card=document.createElement('div');
+    const vol=hasData?computeMuscleVolume(dayEntries):{};
+    const activeMuscles=hasData?MUSCLES.filter(m=>vol[m]>0).sort((a,b)=>vol[b]-vol[a]):[];
+    const dayTypeLabel=hasData?getDayTypeLabel(dayEntries):'';
 
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(weekStart); d.setDate(d.getDate()+i);
-    const ds = dateStr(d);
-    const dayEntries = db.entries.filter(e => e.date === ds);
-    const hasData = dayEntries.length > 0;
-    if (hasData) anyTraining = true;
+    // Determine card state
+    let cardClass='wag-day-card';
+    let bodyHTML='';
 
-    const card = document.createElement('div');
-    card.className = 'wag-day-card' + (hasData ? '' : ' rest');
+    if(hasData){
+      // Has workouts — show full info
+      const muscleChipsHTML=activeMuscles.map(m=>
+        `<span class="wag-muscle-chip" style="background:${MUSCLE_COLORS[m]}22;color:${MUSCLE_COLORS[m]};border:0.5px solid ${MUSCLE_COLORS[m]}55">${m} <strong>${r1(vol[m])}</strong></span>`
+      ).join('');
+      const headerLine=dayTypeLabel
+        ? `<div class="wag-day-header"><span class="wag-day-name">${DAY_FULL[i]}</span><span style="color:var(--muted);font-size:14px;font-weight:400">·</span><span class="wag-day-type-label">${dayTypeLabel}</span></div>`
+        : `<div class="wag-day-header"><span class="wag-day-name">${DAY_FULL[i]}</span></div>`;
+      bodyHTML=headerLine+(activeMuscles.length
+        ? `<div class="wag-muscles">${muscleChipsHTML}</div>`
+        : `<div style="font-size:12px;color:var(--muted);margin-top:4px">No muscle data — assign % to lifts</div>`);
+    } else if(isToday){
+      // Today, no data yet — just show day name
+      bodyHTML=`<div class="wag-day-header"><span class="wag-day-name">${DAY_FULL[i]}</span></div>`;
+    } else if(isPast){
+      // Past, no data — Rest
+      cardClass+=' rest-past';
+      bodyHTML=`<div class="wag-day-header"><span class="wag-day-name">${DAY_FULL[i]}</span><span style="color:var(--muted);font-size:13px;font-weight:400;margin-left:6px">· Rest</span></div>`;
+    } else {
+      // Future — blank / faded
+      cardClass+=' future-blank';
+      bodyHTML=`<div class="wag-day-header"><span class="wag-day-name" style="color:var(--muted)">${DAY_FULL[i]}</span></div>`;
+    }
 
-    const dayTypeLabel = hasData ? getDayTypeLabel(dayEntries) : '';
-    const vol = hasData ? computeMuscleVolume(dayEntries) : {};
-    const activeMuscles = hasData ? MUSCLES.filter(m => vol[m] > 0) : [];
-
-    const muscleChipsHTML = activeMuscles.map(m => {
-      return `<span class="wag-muscle-chip" style="background:${MUSCLE_COLORS[m]}22;color:${MUSCLE_COLORS[m]};border:0.5px solid ${MUSCLE_COLORS[m]}55">${m} <strong>${r1(vol[m])}</strong></span>`;
-    }).join('');
-
-    card.innerHTML = `
-      <div class="wag-day-header">
-        <span class="wag-day-name">${DAY_NAMES[i]}</span>
-        <span class="wag-day-date">${fmt(d)}</span>
-      </div>
-      ${hasData
-        ? `${dayTypeLabel ? `<div class="wag-day-type">${dayTypeLabel}</div>` : ''}
-           ${activeMuscles.length ? `<div class="wag-muscles">${muscleChipsHTML}</div>` : '<div style="font-size:12px;color:var(--muted)">No muscle data — assign % to lifts</div>'}`
-        : `<div style="font-size:12px;color:var(--muted)">Rest</div>`
-      }
-    `;
+    card.className=cardClass;
+    card.innerHTML=bodyHTML;
     container.appendChild(card);
-  }
-
-  if (!anyTraining) {
-    container.innerHTML = '<div class="empty"><div class="empty-icon">🏋️</div>No workouts logged this week.</div>';
   }
 }
 
+/* ---- WEEKLY GOALS ---- */
+function renderWeeklyGoals() {
+  const weekStart=getWeekStart(goalWeekOffset);
+  const weekEnd=new Date(weekStart);weekEnd.setDate(weekEnd.getDate()+6);
+  const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`;
+  document.getElementById('goal-week-nav-label').textContent=`${fmt(weekStart)} – ${fmt(weekEnd)}`;
+
+  const container=document.getElementById('goals-container');
+  const empty=document.getElementById('goals-empty');
+  const goals=db.weeklyGoals||{};
+  const goalMuscles=MUSCLES.filter(m=>goals[m]>0);
+
+  if(!goalMuscles.length){container.style.display='none';empty.style.display='block';return;}
+  container.style.display='block';empty.style.display='none';
+
+  // Compute volume for this week
+  const startStr=dateStr(weekStart);
+  const endStr=dateStr(weekEnd);
+  const weekEntries=db.entries.filter(e=>e.date>=startStr&&e.date<=endStr);
+  const vol=computeMuscleVolume(weekEntries);
+
+  container.innerHTML='';
+  goalMuscles.forEach(m=>{
+    const goal=goals[m];
+    const current=r1(vol[m]||0);
+    const pct=Math.min(100,Math.round((current/goal)*100));
+    const met=current>=goal;
+    const color=met?'#4caf7d':MUSCLE_COLORS[m]||'#4a9eff';
+
+    const row=document.createElement('div');row.className='goal-row';
+    row.innerHTML=`
+      <div class="goal-row-header">
+        <span class="goal-muscle-name" style="color:${MUSCLE_COLORS[m]||'var(--text)'}">${m}</span>
+        <span class="goal-count${met?' met':''}">
+          ${met?'<svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#4caf7d;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;margin-right:3px"><polyline points="20 6 9 17 4 12"/></svg>':''}
+          ${current} / ${goal} sets
+        </span>
+      </div>
+      <div class="goal-bar-track">
+        <div class="goal-bar-fill" style="width:${pct}%;background:${color}"></div>
+      </div>`;
+    container.appendChild(row);
+  });
+}
+
+/* ---- SET LOG ---- */
 function renderSetLog(){
   const empty=document.getElementById('setlog-empty');
   const wrap=document.getElementById('setlog-wrap');
   const tbl=document.getElementById('setlog-table');
-
   const weekMap={};
   db.entries.forEach(e=>{
     const lift=db.lifts.find(l=>l.id===e.exId);
     if(!lift||!lift.muscles||!lift.muscles.length) return;
     const wk=getMondayOfDate(e.date);
     if(!weekMap[wk]) weekMap[wk]={};
-    lift.muscles.forEach(m=>{
-      weekMap[wk][m.name]=(weekMap[wk][m.name]||0)+(e.sets.length*(m.pct/100));
-    });
+    lift.muscles.forEach(m=>{weekMap[wk][m.name]=(weekMap[wk][m.name]||0)+(e.sets.length*(m.pct/100));});
   });
-
   const weeks=Object.keys(weekMap).sort().reverse();
   if(!weeks.length){empty.style.display='block';wrap.style.display='none';return;}
   empty.style.display='none';wrap.style.display='block';
-
   const allMuscles=new Set();
   weeks.forEach(wk=>{Object.keys(weekMap[wk]).forEach(m=>allMuscles.add(m));});
   const muscleList=MUSCLES.filter(m=>allMuscles.has(m));
-
   const headerRow='<tr><th style="padding:6px 8px;text-align:left;font-size:10px;font-weight:600;color:var(--muted);border-bottom:0.5px solid rgba(255,255,255,0.08);white-space:nowrap">Week of</th>'+
     muscleList.map(m=>`<th style="padding:6px 8px;text-align:center;font-size:10px;font-weight:600;color:${MUSCLE_COLORS[m]};border-bottom:0.5px solid rgba(255,255,255,0.08);white-space:nowrap">${m}</th>`).join('')+'</tr>';
-
   const rows=weeks.map(wk=>{
-    const d=new Date(wk+'T12:00:00');
-    const label=`${d.getMonth()+1}/${d.getDate()}`;
-    return '<tr>'+
-      `<td style="padding:6px 8px;font-size:12px;color:var(--muted);white-space:nowrap;border-top:0.5px solid rgba(255,255,255,0.05)">${label}</td>`+
-      muscleList.map(m=>{
-        const val=weekMap[wk][m]||0;
-        return `<td style="padding:6px 8px;text-align:center;font-size:12px;color:${val>0?'var(--text)':'var(--muted)'};border-top:0.5px solid rgba(255,255,255,0.05)">${val>0?r1(val):'—'}</td>`;
-      }).join('')+'</tr>';
+    const d=new Date(wk+'T12:00:00');const label=`${d.getMonth()+1}/${d.getDate()}`;
+    return '<tr>'+`<td style="padding:6px 8px;font-size:12px;color:var(--muted);white-space:nowrap;border-top:0.5px solid rgba(255,255,255,0.05)">${label}</td>`+
+      muscleList.map(m=>{const val=weekMap[wk][m]||0;return `<td style="padding:6px 8px;text-align:center;font-size:12px;color:${val>0?'var(--text)':'var(--muted)'};border-top:0.5px solid rgba(255,255,255,0.05)">${val>0?r1(val):'—'}</td>`;}).join('')+'</tr>';
   }).join('');
-
   tbl.innerHTML=headerRow+rows;
+}
+
+/* ---- GOALS EDITOR (Lifts tab) ---- */
+function refreshGoalMuscleSelect() {
+  const sel=document.getElementById('new-goal-muscle');
+  const cur=sel.value;
+  sel.innerHTML='';
+  const existing=new Set(Object.keys(db.weeklyGoals||{}).filter(m=>db.weeklyGoals[m]>0));
+  const available=MUSCLES.filter(m=>!existing.has(m));
+  if(!available.length){sel.innerHTML='<option value="">All muscles have goals</option>';return;}
+  available.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;sel.appendChild(o);});
+  if(cur&&available.includes(cur)) sel.value=cur;
+}
+function renderGoalsEditor() {
+  const c=document.getElementById('goals-editor-list');
+  c.innerHTML='';
+  if(!db.weeklyGoals) db.weeklyGoals={};
+  const goalMuscles=MUSCLES.filter(m=>db.weeklyGoals[m]>0);
+  if(!goalMuscles.length){c.innerHTML='<div style="font-size:12px;color:var(--muted);margin-bottom:10px">No goals set yet.</div>';}
+  goalMuscles.forEach(m=>{
+    const row=document.createElement('div');row.className='goal-edit-row';
+    row.innerHTML=`<span style="font-size:13px;font-weight:500;color:${MUSCLE_COLORS[m]||'var(--text)'}">${m}</span>
+      <input type="number" min="1" max="50" step="1" value="${db.weeklyGoals[m]}" onchange="updateGoal('${m}',this.value)" style="margin-bottom:0;padding:9px 10px;font-size:13px">
+      <button class="btn-icon danger" onclick="removeGoal('${m}')" style="width:38px;height:38px"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>`;
+    c.appendChild(row);
+  });
+  refreshGoalMuscleSelect();
+}
+function addGoal(){
+  const m=document.getElementById('new-goal-muscle').value;
+  const v=parseInt(document.getElementById('new-goal-sets').value)||0;
+  if(!m||v<1){alert('Select a muscle and enter a sets target.');return;}
+  if(!db.weeklyGoals) db.weeklyGoals={};
+  db.weeklyGoals[m]=v;
+  document.getElementById('new-goal-sets').value='';
+  saveDB();renderGoalsEditor();
+}
+function updateGoal(m,v){
+  const val=parseInt(v)||0;
+  if(val<1){removeGoal(m);return;}
+  db.weeklyGoals[m]=val;saveDB();
+}
+function removeGoal(m){
+  delete db.weeklyGoals[m];saveDB();renderGoalsEditor();
 }
 
 /* ---- MY LIFTS / DAY TYPES ---- */
 function renderDayTypesList() {
-  const c = document.getElementById('day-types-list');
-  if (!db.dayTypes.length) { c.innerHTML='<div style="font-size:12px;color:var(--muted)">No day types yet.</div>'; return; }
-  c.innerHTML = '';
-  db.dayTypes.forEach((d, idx) => {
-    const col = getDayColor(d);
-    const row = document.createElement('div'); row.className='day-type-row';
-    row.innerHTML = `<span class="tag" style="background:${col.bg};color:${col.text};border:0.5px solid ${col.border}">${d}</span>
-      <span class="day-type-name">${d}</span>
+  const c=document.getElementById('day-types-list');
+  if(!db.dayTypes.length){c.innerHTML='<div style="font-size:12px;color:var(--muted)">No day types yet.</div>';return;}
+  c.innerHTML='';
+  db.dayTypes.forEach((d,idx)=>{
+    const col=getDayColor(d);
+    const row=document.createElement('div');row.className='day-type-row';
+    row.innerHTML=`<span class="tag" style="background:${col.bg};color:${col.text};border:0.5px solid ${col.border}">${d}</span>
+      <span style="flex:1;font-size:13px;font-weight:500">${d}</span>
       <button class="btn-icon danger" onclick="removeDayType(${idx})" aria-label="Delete day type"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>`;
     c.appendChild(row);
   });
 }
-
 function addDayType() {
-  const input = document.getElementById('new-day-type-input');
-  const name = input.value.trim();
-  if (!name) return;
-  if (db.dayTypes.includes(name)) { alert('Day type already exists.'); return; }
-  db.dayTypes.push(name);
-  saveDB();
-  input.value = '';
-  renderDayTypesList();
-  renderNewLiftDays();
-  renderLogDayFilter();
+  const input=document.getElementById('new-day-type-input');
+  const name=input.value.trim();
+  if(!name) return;
+  if(db.dayTypes.includes(name)){alert('Day type already exists.');return;}
+  db.dayTypes.push(name);saveDB();input.value='';
+  renderDayTypesList();renderNewLiftDays();renderLogDayFilter();
 }
-
 function removeDayType(idx) {
-  const name = db.dayTypes[idx];
-  if (!confirm(`Remove day type "${name}"? It will be removed from all lifts.`)) return;
-  db.dayTypes.splice(idx, 1);
-  db.lifts.forEach(l => { if (l.days) l.days = l.days.filter(d => d !== name); });
+  const name=db.dayTypes[idx];
+  if(!confirm(`Remove day type "${name}"? It will be removed from all lifts.`))return;
+  db.dayTypes.splice(idx,1);
+  db.lifts.forEach(l=>{if(l.days)l.days=l.days.filter(d=>d!==name);});
   saveDB();
-  if (logDayFilter === name) { logDayFilter = ''; renderLogDayFilter(); }
-  renderDayTypesList();
-  renderNewLiftDays();
-  renderLiftsPage();
+  if(logDayFilter===name){logDayFilter='';renderLogDayFilter();}
+  renderDayTypesList();renderNewLiftDays();renderLiftsPage();
 }
-
 function renderNewLiftDays(){
   const c=document.getElementById('new-lift-days');
   c.innerHTML=db.dayTypes.map(d=>`<button class="filter-pill" onclick="this.classList.toggle('active')">${d}</button>`).join('');
 }
-
-function addMuscleRow(containerId, totalId) {
+function addMuscleRow(containerId,totalId) {
   const c=document.getElementById(containerId);
   const row=document.createElement('div');row.className='muscle-row';
   const opts=MUSCLES.map(m=>`<option value="${m}">${m}</option>`).join('');
   row.innerHTML=`<select onchange="updatePctTotal('${containerId}','${totalId}')">${opts}</select><input type="number" min="0" max="100" step="1" placeholder="%" oninput="updatePctTotal('${containerId}','${totalId}')"><button class="btn-icon danger" onclick="removeMuscleRow(this,'${containerId}','${totalId}')" style="width:32px;height:32px"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>`;
-  c.appendChild(row);
-  updatePctTotal(containerId,totalId);
+  c.appendChild(row);updatePctTotal(containerId,totalId);
 }
 function removeMuscleRow(btn,containerId,totalId){btn.closest('.muscle-row').remove();updatePctTotal(containerId,totalId);}
 function updatePctTotal(containerId,totalId){
   const rows=document.getElementById(containerId).querySelectorAll('.muscle-row');
-  let total=0;
-  rows.forEach(r=>{const v=parseFloat(r.querySelector('input').value)||0;total+=v;});
+  let total=0;rows.forEach(r=>{total+=parseFloat(r.querySelector('input').value)||0;});
   const el=document.getElementById(totalId);
   el.textContent=`Total: ${Math.round(total*10)/10}%`;
   el.className='pct-total '+(Math.abs(total-100)<0.5?'ok':'warn');
@@ -778,13 +844,11 @@ function updatePctTotal(containerId,totalId){
 function getMuscleRows(containerId){
   const muscles=[];
   document.getElementById(containerId).querySelectorAll('.muscle-row').forEach(r=>{
-    const name=r.querySelector('select').value;
-    const pct=parseFloat(r.querySelector('input').value)||0;
+    const name=r.querySelector('select').value;const pct=parseFloat(r.querySelector('input').value)||0;
     if(name&&pct>0) muscles.push({name,pct});
   });
   return muscles;
 }
-
 function addLift(){
   const name=document.getElementById('new-lift-name').value.trim();
   if(!name){alert('Enter a lift name.');return;}
@@ -792,18 +856,15 @@ function addLift(){
   const muscles=getMuscleRows('new-lift-muscles');
   const total=muscles.reduce((s,m)=>s+m.pct,0);
   if(muscles.length&&Math.abs(total-100)>0.5){alert('Muscle percentages must add up to 100%.');return;}
-  db.lifts.push({id:uid(),name,days,muscles});
-  saveDB();
+  db.lifts.push({id:uid(),name,days,muscles});saveDB();
   document.getElementById('new-lift-name').value='';
   document.querySelectorAll('#new-lift-days .filter-pill').forEach(b=>b.classList.remove('active'));
   document.getElementById('new-lift-muscles').innerHTML='';
   updatePctTotal('new-lift-muscles','new-pct-total');
   renderLiftsPage();refreshLogSelects();
 }
-
 function renderLiftsPage(){
-  renderDayTypesList();
-  renderNewLiftDays();
+  renderDayTypesList();renderNewLiftDays();renderGoalsEditor();
   const list=document.getElementById('lifts-list');
   if(!db.lifts.length){list.innerHTML='<div class="empty"><div class="empty-icon">🏋️</div>No lifts yet.</div>';return;}
   list.innerHTML='';
@@ -819,20 +880,16 @@ function removeLift(id){
   db.lifts=db.lifts.filter(l=>l.id!==id);saveDB();renderLiftsPage();refreshLogSelects();
 }
 
-/* ---- LIFT EDIT MODAL (muscles + day tags) ---- */
+/* ---- LIFT EDIT MODAL ---- */
 function openLiftModal(id){
   editLiftId=id;
   const lift=db.lifts.find(l=>l.id===id);
   document.getElementById('lift-edit-title').textContent=`Edit: ${lift.name}`;
-
-  // Day tags checkboxes
-  const daysC = document.getElementById('edit-lift-days');
-  daysC.innerHTML = db.dayTypes.map(d => {
-    const isActive = lift.days && lift.days.includes(d);
+  const daysC=document.getElementById('edit-lift-days');
+  daysC.innerHTML=db.dayTypes.map(d=>{
+    const isActive=lift.days&&lift.days.includes(d);
     return `<button class="filter-pill${isActive?' active':''}" onclick="this.classList.toggle('active')">${d}</button>`;
   }).join('');
-
-  // Muscles
   const c=document.getElementById('edit-lift-muscles');c.innerHTML='';
   (lift.muscles||[]).forEach(m=>{
     addMuscleRow('edit-lift-muscles','edit-pct-total');
@@ -842,15 +899,13 @@ function openLiftModal(id){
   updatePctTotal('edit-lift-muscles','edit-pct-total');
   document.getElementById('modal-lift-edit').style.display='flex';
 }
-
 function saveLiftEdit(){
   const muscles=getMuscleRows('edit-lift-muscles');
   const total=muscles.reduce((s,m)=>s+m.pct,0);
   if(muscles.length&&Math.abs(total-100)>0.5){alert('Muscle percentages must add up to 100%.');return;}
   const days=[...document.querySelectorAll('#edit-lift-days .filter-pill.active')].map(b=>b.textContent);
   const lift=db.lifts.find(l=>l.id===editLiftId);
-  lift.muscles=muscles;
-  lift.days=days;
+  lift.muscles=muscles;lift.days=days;
   saveDB();closeLiftModal();renderLiftsPage();refreshLogSelects();
 }
 function closeLiftModal(){document.getElementById('modal-lift-edit').style.display='none';editLiftId=null;}
